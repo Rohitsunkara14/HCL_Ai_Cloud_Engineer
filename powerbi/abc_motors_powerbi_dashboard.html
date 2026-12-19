@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Motors | Executive Performance Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Top Corporate Header & Slicers -->
+    <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-6 rounded-sm bg-[var(--primary)]"></span>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-[var(--foreground)]">ABC Motors | Executive BI Dashboard</h1>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Gold Star Schema (5 Dimensions + 2 Facts) • Day 1–3 CDC Reconciled • Currency: INR</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="f-plant" class="rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 text-xs">
+            <option value="ALL">All Plants</option>
+            <option value="PL01">PL01 — Chennai Assembly</option>
+            <option value="PL02">PL02 — Pune Assembly</option>
+          </select>
+          <select id="f-region" class="rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 text-xs">
+            <option value="ALL">All Regions</option>
+            <option value="South">South (Chennai)</option>
+            <option value="West">West (Pune)</option>
+            <option value="North">North (Delhi)</option>
+          </select>
+          <select id="f-model" class="rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 text-xs">
+            <option value="ALL">All Models</option>
+            <option value="Aster">Aster (SED01)</option>
+            <option value="Terra">Terra (SUV02)</option>
+            <option value="Volt">Volt (EV003)</option>
+            <option value="Nova">Nova (SUV04)</option>
+          </select>
+          <select id="f-month" class="rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 text-xs">
+            <option value="ALL">All Months</option>
+            <option value="2026-10">2026-10 (Oct)</option>
+            <option value="2026-11">2026-11 (Nov)</option>
+          </select>
+          <button id="btn-reset" class="rounded border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)]">Reset</button>
+        </div>
+      </div>
+
+      <!-- Report Page Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pt-1 border-t border-[var(--card-border)]">
+        <button data-tab="overview" class="tab-btn px-3 py-1.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Executive Overview</button>
+        <button data-tab="mfg" class="tab-btn px-3 py-1.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">Manufacturing &amp; Quality</button>
+        <button data-tab="sales" class="tab-btn px-3 py-1.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">Sales &amp; Distribution</button>
+        <button data-tab="cdc" class="tab-btn px-3 py-1.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">CDC Reconciliation &amp; Lead Time</button>
+      </div>
+    </div>
+
+    <!-- Dynamic Page Content -->
+    <div id="page-root" class="space-y-3 min-w-0"></div>
+  </div>
+
+  <script>
+    const DIM_VEHICLE = {
+      945357: { vin: "SYNTHCAR000000001", model_code: "SED01", model_name: "Aster", variant: "Plus", fuel_type: "Petrol" },
+      318085: { vin: "SYNTHCAR000000002", model_code: "SUV02", model_name: "Terra", variant: "Premium", fuel_type: "Diesel" },
+      166340: { vin: "SYNTHCAR000000003", model_code: "EV003", model_name: "Volt", variant: "Base", fuel_type: "Electric" },
+      740636: { vin: "SYNTHCAR000000004", model_code: "SUV04", model_name: "Nova", variant: "Plus", fuel_type: "Hybrid" },
+      573925: { vin: "SYNTHCAR000000005", model_code: "SED01", model_name: "Aster", variant: "Premium", fuel_type: "Petrol" },
+      527453: { vin: "SYNTHCAR000000006", model_code: "SUV02", model_name: "Terra", variant: "Base", fuel_type: "Diesel" },
+      164678: { vin: "SYNTHCAR000000007", model_code: "EV003", model_name: "Volt", variant: "Plus", fuel_type: "Electric" },
+      477231: { vin: "SYNTHCAR000000008", model_code: "SUV04", model_name: "Nova", variant: "Premium", fuel_type: "Hybrid" },
+      302693: { vin: "SYNTHCAR000000009", model_code: "SED01", model_name: "Aster", variant: "Base", fuel_type: "Petrol" },
+      537614: { vin: "SYNTHCAR000000010", model_code: "SUV02", model_name: "Terra", variant: "Plus", fuel_type: "Diesel" },
+      349620: { vin: "SYNTHCAR000000011", model_code: "EV003", model_name: "Volt", variant: "Premium", fuel_type: "Electric" },
+      389636: { vin: "SYNTHCAR000000012", model_code: "SUV04", model_name: "Nova", variant: "Base", fuel_type: "Hybrid" },
+      595685: { vin: "SYNTHCAR000000013", model_code: "SED01", model_name: "Aster", variant: "Plus", fuel_type: "Petrol" },
+      733067: { vin: "SYNTHCAR000000014", model_code: "SUV02", model_name: "Terra", variant: "Premium", fuel_type: "Diesel" },
+      732244: { vin: "SYNTHCAR000000015", model_code: "EV003", model_name: "Volt", variant: "Base", fuel_type: "Electric" },
+      623361: { vin: "SYNTHCAR000000016", model_code: "SUV04", model_name: "Nova", variant: "Plus", fuel_type: "Hybrid" },
+      640976: { vin: "SYNTHCAR000000017", model_code: "SED01", model_name: "Aster", variant: "Premium", fuel_type: "Petrol" },
+      847533: { vin: "SYNTHCAR000000018", model_code: "SUV02", model_name: "Terra", variant: "Base", fuel_type: "Diesel" },
+      546664: { vin: "SYNTHCAR000000019", model_code: "EV003", model_name: "Volt", variant: "Plus", fuel_type: "Electric" },
+      163539: { vin: "SYNTHCAR000000020", model_code: "SUV04", model_name: "Nova", variant: "Premium", fuel_type: "Hybrid" }
+    };
+
+    const DIM_PLANT = {
+      883653: { plant_code: "PL01", plant_name: "Chennai Assembly", city: "Chennai", capacity: 250 },
+      783589: { plant_code: "PL02", plant_name: "Pune Assembly", city: "Pune", capacity: 220 }
+    };
+
+    const DIM_DEALER = {
+      722421: { dealer_code: "DL01", dealer_name: "Metro Auto Chennai", region: "South", city: "Chennai" },
+      230357: { dealer_code: "DL02", dealer_name: "Western Motors Pune", region: "West", city: "Pune" },
+      194034: { dealer_code: "DL03", dealer_name: "Capital Cars Delhi", region: "North", city: "New Delhi" }
+    };
+
+    const DIM_DEFECT = {
+      0: { defect_code: "NONE", defect_category: "No Defect", severity: "None" },
+      1: { defect_code: "PAINT", defect_category: "Cosmetic", severity: "Medium" }
+    };
+
+    function fmtDate(dk) {
+      const s = String(dk);
+      return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
+    }
+
+    const FACT_PRODUCTION = [
+      [20261003,945357,783589,0,"PO00001",1,15.3,0,0,1],
+      [20261004,318085,883653,0,"PO00002",1,16.6,0,0,1],
+      [20261006,166340,783589,0,"PO00003",1,17.9,0,0,1],
+      [20261006,740636,883653,0,"PO00004",1,19.2,0,0,1],
+      [20261007,573925,783589,0,"PO00005",1,14.0,0,0,1],
+      [20261009,527453,883653,1,"PO00006",1,19.4,1.5,1,0],
+      [20261009,164678,783589,0,"PO00007",1,16.6,0,0,1],
+      [20261010,477231,883653,0,"PO00008",1,17.9,0,0,1],
+      [20261012,302693,783589,0,"PO00009",1,19.2,0,0,1],
+      [20261012,537614,883653,0,"PO00010",1,14.0,0,0,1],
+      [20261013,349620,783589,0,"PO00011",1,15.3,0,0,1],
+      [20261015,389636,883653,1,"PO00012",1,20.2,3.0,2,0],
+      [20261015,595685,783589,0,"PO00013",1,17.9,0,0,1],
+      [20261016,733067,883653,0,"PO00014",1,19.2,0,0,1],
+      [20261018,732244,783589,0,"PO00015",1,14.0,0,0,1],
+      [20261018,623361,883653,0,"PO00016",1,15.3,0,0,1],
+      [20261019,640976,783589,0,"PO00017",1,16.6,0,0,1],
+      [20261022,546664,783589,0,"PO00019",1,18.2,0,0,1],
+      [20261023,163539,883653,1,"PO00020",1,18.6,3.0,2,0]
+    ].map(r => ({
+      date_key: r[0], full_date: fmtDate(r[0]), month: fmtDate(r[0]).slice(0,7),
+      vehicle_key: r[1], ...DIM_VEHICLE[r[1]],
+      plant_key: r[2], ...DIM_PLANT[r[2]],
+      defect_key: r[3], ...DIM_DEFECT[r[3]],
+      po_id: r[4], units_produced: r[5], actual_hours: r[6], rework_hours: r[7], defect_count: r[8], first_pass_flag: r[9]
+    }));
+
+    const prodByVehicle = {};
+    FACT_PRODUCTION.forEach(p => { prodByVehicle[p.vehicle_key] = p; });
+
+    const FACT_SALES = [
+      [20261009,945357,230357,"INV00001",1,1,1350000,40500,1309500],
+      [20261011,318085,194034,"INV00002",1,1,1600000,64000,1536000],
+      [20261014,166340,722421,"INV00003",1,1,1850000,37000,1813000],
+      [20261015,740636,230357,"INV00004",1,1,1100000,33000,1067000],
+      [20261017,573925,194034,"INV00005",1,1,1350000,59000,1291000],
+      [20261014,527453,722421,"INV00006",1,1,1600000,32000,1568000],
+      [20261015,164678,230357,"INV00007",1,1,1850000,55500,1794500],
+      [20261020,302693,722421,"INV00009",1,1,1350000,27000,1323000],
+      [20261023,349620,194034,"INV00011",1,1,1850000,74000,1776000],
+      [20261020,389636,722421,"INV00012",1,1,1100000,22000,1078000],
+      [20261021,595685,230357,"INV00013",1,1,1350000,40500,1309500],
+      [20261101,733067,722421,"INV00014",1,1,1400000,52000,1348000],
+      [20261102,732244,230357,"INV00015",1,1,1650000,49500,1600500],
+      [20261104,623361,194034,"INV00016",1,1,1900000,76000,1824000],
+      [20261105,640976,722421,"INV00017",1,1,1450000,29000,1421000]
+    ].map(r => {
+      const prod = prodByVehicle[r[1]];
+      const saleDate = new Date(fmtDate(r[0]) + "T00:00:00Z");
+      const prodDate = prod ? new Date(prod.full_date + "T00:00:00Z") : null;
+      const leadDays = prodDate ? Math.round((saleDate - prodDate) / 86400000) : null;
+      return {
+        date_key: r[0], full_date: fmtDate(r[0]), month: fmtDate(r[0]).slice(0,7),
+        vehicle_key: r[1], ...DIM_VEHICLE[r[1]],
+        plant_code: prod ? prod.plant_code : "UNKNOWN",
+        dealer_key: r[2], ...DIM_DEALER[r[2]],
+        invoice_id: r[3], line_no: r[4], units_sold: r[5], gross: r[6], discount: r[7], net: r[8],
+        lead_days: leadDays, prod_date: prod ? prod.full_date : "-"
+      };
+    });
+
+    const CDC_LOG = [
+      { day: "day1", entity: "vehicle", read: 20, ins: 20, upd: 0, del: 0, q: 0, written: 20, status: "SUCCEEDED" },
+      { day: "day1", entity: "model_catalog", read: 4, ins: 4, upd: 0, del: 0, q: 0, written: 4, status: "SUCCEEDED" },
+      { day: "day1", entity: "plant", read: 2, ins: 2, upd: 0, del: 0, q: 0, written: 2, status: "SUCCEEDED" },
+      { day: "day1", entity: "dealer", read: 3, ins: 3, upd: 0, del: 0, q: 0, written: 3, status: "SUCCEEDED" },
+      { day: "day1", entity: "calendar", read: 75, ins: 75, upd: 0, del: 0, q: 0, written: 75, status: "SUCCEEDED" },
+      { day: "day1", entity: "production", read: 20, ins: 20, upd: 0, del: 0, q: 0, written: 20, status: "SUCCEEDED" },
+      { day: "day1", entity: "sales", read: 13, ins: 13, upd: 0, del: 0, q: 0, written: 13, status: "SUCCEEDED" },
+      { day: "day2", entity: "production", read: 3, ins: 0, upd: 3, del: 0, q: 0, written: 20, status: "SUCCEEDED" },
+      { day: "day2", entity: "sales", read: 4, ins: 2, upd: 1, del: 1, q: 0, written: 14, status: "SUCCEEDED" },
+      { day: "day3", entity: "production", read: 3, ins: 0, upd: 2, del: 1, q: 0, written: 19, status: "SUCCEEDED" },
+      { day: "day3", entity: "sales", read: 4, ins: 2, upd: 1, del: 1, q: 0, written: 15, status: "SUCCEEDED" }
+    ];
+
+    let activeTab = "overview";
+    const filters = { plant: "ALL", region: "ALL", model: "ALL", month: "ALL" };
+
+    const fmtINR = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const fmtINRM = n => "₹" + (n / 1e6).toFixed(2) + "M";
+
+    function getFiltered() {
+      const prod = FACT_PRODUCTION.filter(r =>
+        (filters.plant === "ALL" || r.plant_code === filters.plant) &&
+        (filters.model === "ALL" || r.model_name === filters.model) &&
+        (filters.month === "ALL" || r.month === filters.month)
+      );
+      const sales = FACT_SALES.filter(r =>
+        (filters.plant === "ALL" || r.plant_code === filters.plant) &&
+        (filters.region === "ALL" || r.region === filters.region) &&
+        (filters.model === "ALL" || r.model_name === filters.model) &&
+        (filters.month === "ALL" || r.month === filters.month)
+      );
+      return { prod, sales };
+    }
+
+    function computeKpis(prod, sales) {
+      const prodVol = prod.reduce((a, b) => a + b.units_produced, 0);
+      const totalHours = prod.reduce((a, b) => a + b.actual_hours, 0);
+      const totalRework = prod.reduce((a, b) => a + b.rework_hours, 0);
+      const totalDefects = prod.reduce((a, b) => a + b.defect_count, 0);
+      const fpyCount = prod.reduce((a, b) => a + b.first_pass_flag, 0);
+
+      const unitsSold = sales.reduce((a, b) => a + b.units_sold, 0);
+      const grossSales = sales.reduce((a, b) => a + b.gross, 0);
+      const discountAmt = sales.reduce((a, b) => a + b.discount, 0);
+      const netRev = sales.reduce((a, b) => a + b.net, 0);
+      const leads = sales.map(s => s.lead_days).filter(x => x !== null);
+
+      return {
+        prodVol,
+        orders: prod.length,
+        avgHours: prodVol ? totalHours / prodVol : 0,
+        fpyPct: prod.length ? (100 * fpyCount) / prod.length : 0,
+        defectsPer100: prodVol ? (100 * totalDefects) / prodVol : 0,
+        reworkPerVeh: prodVol ? totalRework / prodVol : 0,
+        totalDefects,
+        totalRework,
+        unitsSold,
+        grossSales,
+        discountAmt,
+        netRev,
+        asp: unitsSold ? netRev / unitsSold : 0,
+        discountPct: grossSales ? (100 * discountAmt) / grossSales : 0,
+        realizationPct: grossSales ? (100 * netRev) / grossSales : 0,
+        avgLead: leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : 0,
+        minLead: leads.length ? Math.min(...leads) : 0,
+        maxLead: leads.length ? Math.max(...leads) : 0,
+        sellThrough: prodVol ? (100 * unitsSold) / prodVol : 0
+      };
+    }
+
+    function kpiCard(label, value, sub, accentVar = "--chart-1") {
+      return `
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] truncate">${label}</span>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:var(${accentVar})"></span>
+          </div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-[var(--foreground)] truncate">${value}</div>
+          <div class="mt-0.5 text-xs text-[var(--muted-foreground)] truncate">${sub}</div>
+        </div>
+      `;
+    }
+
+    function hBarChart(title, rows, valueFmt, colorVar = "--chart-1") {
+      const maxVal = Math.max(...rows.map(r => r.val), 1);
+      const bars = rows.map((r, i) => {
+        const pct = Math.max(4, (r.val / maxVal) * 100);
+        const c = r.colorVar || colorVar;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs gap-2">
+              <span class="font-medium text-[var(--foreground)] truncate">${r.label}</span>
+              <span class="font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">${valueFmt(r.val)} ${r.extra ? "(" + r.extra + ")" : ""}</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${pct.toFixed(1)}%; background:var(${c})"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      return `
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3.5 space-y-3 min-w-0">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">${title}</h2>
+          <div class="space-y-2.5">${rows.length ? bars : '<p class="text-xs text-[var(--muted-foreground)]">No data for current slicer selection.</p>'}</div>
+        </div>
+      `;
+    }
+
+    function svgDonutCard(title, segments) {
+      const total = segments.reduce((a, b) => a + b.val, 0);
+      let acc = 0;
+      const r = 42, cx = 56, cy = 56, circ = 2 * Math.PI * r;
+      const circles = total > 0 ? segments.map(s => {
+        const frac = s.val / total;
+        const dash = frac * circ;
+        const offset = -acc * circ;
+        acc += frac;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(${s.color})" stroke-width="16" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />`;
+      }).join("") : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="16" />`;
+
+      const legend = segments.map(s => {
+        const pct = total ? ((100 * s.val) / total).toFixed(1) : "0.0";
+        return `
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:var(${s.color})"></span>
+              <span class="text-[var(--foreground)] truncate">${s.label}</span>
+            </div>
+            <span class="font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">${s.display} (${pct}%)</span>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3.5 space-y-3 min-w-0">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">${title}</h2>
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-4">
+            <svg width="112" height="112" viewBox="0 0 112 112" class="shrink-0 transform -rotate-90">
+              ${circles}
+            </svg>
+            <div class="flex-1 min-w-0 space-y-2">${legend}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOverview(prod, sales, k) {
+      const models = ["Volt", "Terra", "Aster", "Nova"];
+      const revByModel = models.map((m, idx) => {
+        const sub = sales.filter(s => s.model_name === m);
+        return { label: m, val: sub.reduce((a, b) => a + b.net, 0), extra: `${sub.length} sold`, colorVar: `--chart-${idx + 1}` };
+      }).sort((a, b) => b.val - a.val);
+
+      const plants = ["PL01", "PL02"];
+      const plantBars = plants.map((pc, idx) => {
+        const sub = prod.filter(p => p.plant_code === pc);
+        const fpy = sub.length ? (100 * sub.reduce((a, b) => a + b.first_pass_flag, 0)) / sub.length : 0;
+        const name = pc === "PL01" ? "PL01 Chennai" : "PL02 Pune";
+        return { label: name, val: fpy, extra: `${sub.length} units`, colorVar: idx === 0 ? "--warning" : "--success" };
+      });
+
+      const regions = [
+        { key: "South", label: "South (Chennai)", color: "--chart-1" },
+        { key: "West", label: "West (Pune)", color: "--chart-2" },
+        { key: "North", label: "North (Delhi)", color: "--chart-3" }
+      ].map(rg => {
+        const val = sales.filter(s => s.region === rg.key).reduce((a, b) => a + b.net, 0);
+        return { label: rg.label, val, display: fmtINRM(val), color: rg.color };
+      });
+
+      const monthly = ["2026-10", "2026-11"].map((m, idx) => {
+        const sub = sales.filter(s => s.month === m);
+        return { label: m === "2026-10" ? "Oct 2026" : "Nov 2026", val: sub.reduce((a, b) => a + b.net, 0), extra: `${sub.length} vehicles`, colorVar: `--chart-${idx + 4}` };
+      });
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          ${kpiCard("Production Volume", k.prodVol, `${k.orders} completed orders`, "--chart-1")}
+          ${kpiCard("Vehicles Sold", k.unitsSold, `${k.sellThrough.toFixed(1)}% sell-through`, "--chart-2")}
+          ${kpiCard("Net Revenue", fmtINRM(k.netRev), fmtINR(k.netRev), "--chart-3")}
+          ${kpiCard("First-Pass Yield", k.fpyPct.toFixed(2) + "%", `${k.totalDefects} total defects`, "--success")}
+          ${kpiCard("Discount Rate", k.discountPct.toFixed(2) + "%", `${k.realizationPct.toFixed(2)}% realization`, "--warning")}
+          ${kpiCard("Avg Lead Time", k.avgLead.toFixed(2) + " d", `Range ${k.minLead}–${k.maxLead} days`, "--chart-4")}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${hBarChart("Net Revenue by Vehicle Model", revByModel, fmtINR)}
+          ${hBarChart("First-Pass Yield % by Plant", plantBars, v => v.toFixed(2) + "%")}
+          ${svgDonutCard("Net Revenue Share by Region", regions)}
+          ${hBarChart("Monthly Net Revenue Trend", monthly, fmtINR)}
+        </div>
+      `;
+    }
+
+    function renderMfg(prod, k) {
+      const byPlantHours = ["PL01", "PL02"].map((pc, i) => {
+        const sub = prod.filter(p => p.plant_code === pc);
+        const u = sub.reduce((a, b) => a + b.units_produced, 0);
+        const h = sub.reduce((a, b) => a + b.actual_hours, 0);
+        return { label: pc === "PL01" ? "PL01 Chennai Assembly (Cap: 250/d)" : "PL02 Pune Assembly (Cap: 220/d)", val: u ? h / u : 0, extra: `${u} units`, colorVar: `--chart-${i + 1}` };
+      });
+
+      const byModelDefects = ["Terra", "Nova", "Aster", "Volt"].map((m, i) => {
+        const sub = prod.filter(p => p.model_name === m);
+        const u = sub.reduce((a, b) => a + b.units_produced, 0);
+        const d = sub.reduce((a, b) => a + b.defect_count, 0);
+        return { label: m, val: u ? (100 * d) / u : 0, extra: `${d} defects`, colorVar: d > 0 ? "--error" : "--success" };
+      });
+
+      const rowsHtml = prod.map(p => `
+        <tr class="border-t border-[var(--card-border)]">
+          <td class="px-2.5 py-1.5 font-mono">${p.po_id}</td>
+          <td class="px-2.5 py-1.5">${p.full_date}</td>
+          <td class="px-2.5 py-1.5">${p.plant_name}</td>
+          <td class="px-2.5 py-1.5">${p.model_name} (${p.variant})</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${p.actual_hours.toFixed(1)}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${p.rework_hours.toFixed(1)}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${p.defect_count}</td>
+          <td class="px-2.5 py-1.5">
+            <span class="px-1.5 py-0.5 rounded text-xs font-medium" style="background:color-mix(in srgb, var(${p.defect_code === 'NONE' ? '--success' : '--warning'}) 18%, transparent); color:var(${p.defect_code === 'NONE' ? '--success' : '--warning'})">${p.defect_code}</span>
+          </td>
+        </tr>
+      `).join("");
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          ${kpiCard("Production Volume", k.prodVol, "Completed units", "--chart-1")}
+          ${kpiCard("Avg Mfg Hours", k.avgHours.toFixed(2) + " h", "Target <= 16.0h std", "--chart-2")}
+          ${kpiCard("First-Pass Yield", k.fpyPct.toFixed(2) + "%", `${prod.filter(p => p.first_pass_flag === 1).length} / ${prod.length} pass`, "--success")}
+          ${kpiCard("Defects / 100 Veh", k.defectsPer100.toFixed(2), `${k.totalDefects} total defects`, "--error")}
+          ${kpiCard("Rework Hrs / Veh", k.reworkPerVeh.toFixed(2) + " h", `${k.totalRework.toFixed(1)} total hrs`, "--warning")}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${hBarChart("Avg Manufacturing Hours per Unit by Plant", byPlantHours, v => v.toFixed(2) + " hrs")}
+          ${hBarChart("Defects per 100 Vehicles by Model", byModelDefects, v => v.toFixed(2))}
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3.5 space-y-2 min-w-0">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Production Orders &amp; Quality Inspection Detail (${prod.length} rows)</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="px-2.5 py-1.5">Order ID</th><th class="px-2.5 py-1.5">Completion</th><th class="px-2.5 py-1.5">Plant</th>
+                  <th class="px-2.5 py-1.5">Model</th><th class="px-2.5 py-1.5 text-right">Actual Hrs</th><th class="px-2.5 py-1.5 text-right">Rework Hrs</th>
+                  <th class="px-2.5 py-1.5 text-right">Defects</th><th class="px-2.5 py-1.5">Primary Defect</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSales(sales, k) {
+      const dealers = ["DL01", "DL02", "DL03"].map((dc, i) => {
+        const sub = sales.filter(s => s.dealer_code === dc);
+        const name = sub[0]?.dealer_name || dc;
+        return { label: `${dc} — ${name}`, val: sub.reduce((a, b) => a + b.net, 0), extra: `${sub.length} sold`, colorVar: `--chart-${i + 1}` };
+      }).sort((a, b) => b.val - a.val);
+
+      const discByDealer = ["DL01", "DL02", "DL03"].map((dc, i) => {
+        const sub = sales.filter(s => s.dealer_code === dc);
+        const g = sub.reduce((a, b) => a + b.gross, 0);
+        const d = sub.reduce((a, b) => a + b.discount, 0);
+        return { label: `${dc} (${sub[0]?.region || ""})`, val: g ? (100 * d) / g : 0, extra: fmtINR(d), colorVar: "--warning" };
+      });
+
+      const rowsHtml = sales.map(s => `
+        <tr class="border-t border-[var(--card-border)]">
+          <td class="px-2.5 py-1.5 font-mono">${s.invoice_id}</td>
+          <td class="px-2.5 py-1.5">${s.full_date}</td>
+          <td class="px-2.5 py-1.5">${s.dealer_name}</td>
+          <td class="px-2.5 py-1.5">${s.region}</td>
+          <td class="px-2.5 py-1.5 font-mono">${s.vin}</td>
+          <td class="px-2.5 py-1.5">${s.model_name}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${fmtINR(s.gross)}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${fmtINR(s.discount)}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right font-semibold">${fmtINR(s.net)}</td>
+        </tr>
+      `).join("");
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          ${kpiCard("Vehicles Sold", k.unitsSold, "Posted invoice lines", "--chart-1")}
+          ${kpiCard("Gross Sales", fmtINRM(k.grossSales), fmtINR(k.grossSales), "--chart-2")}
+          ${kpiCard("Net Revenue", fmtINRM(k.netRev), fmtINR(k.netRev), "--chart-3")}
+          ${kpiCard("Avg Selling Price", fmtINR(k.asp), "Net per sold unit", "--chart-4")}
+          ${kpiCard("Sales Realization", k.realizationPct.toFixed(2) + "%", `${k.discountPct.toFixed(2)}% avg discount`, "--success")}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${hBarChart("Net Revenue by Dealership", dealers, fmtINR)}
+          ${hBarChart("Discount Rate % by Dealership", discByDealer, v => v.toFixed(2) + "%")}
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3.5 space-y-2 min-w-0">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Sales Invoice Line Detail (${sales.length} rows)</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="px-2.5 py-1.5">Invoice</th><th class="px-2.5 py-1.5">Date</th><th class="px-2.5 py-1.5">Dealer</th>
+                  <th class="px-2.5 py-1.5">Region</th><th class="px-2.5 py-1.5">VIN</th><th class="px-2.5 py-1.5">Model</th>
+                  <th class="px-2.5 py-1.5 text-right">Gross</th><th class="px-2.5 py-1.5 text-right">Discount</th><th class="px-2.5 py-1.5 text-right">Net Sales</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCdc(sales, k) {
+      const leadByModel = ["Aster", "Terra", "Volt", "Nova"].map((m, i) => {
+        const sub = sales.filter(s => s.model_name === m && s.lead_days !== null);
+        const avg = sub.length ? sub.reduce((a, b) => a + b.lead_days, 0) / sub.length : 0;
+        return { label: m, val: avg, extra: `${sub.length} VINs`, colorVar: `--chart-${i + 1}` };
+      });
+
+      const cdcRows = CDC_LOG.map(r => `
+        <tr class="border-t border-[var(--card-border)]">
+          <td class="px-2.5 py-1.5 font-medium">${r.day}</td>
+          <td class="px-2.5 py-1.5 font-mono">${r.entity}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${r.read}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${r.ins}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${r.upd}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${r.del}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right">${r.q}</td>
+          <td class="px-2.5 py-1.5 font-mono text-right font-semibold">${r.written}</td>
+          <td class="px-2.5 py-1.5"><span class="px-1.5 py-0.5 rounded text-xs font-medium" style="background:color-mix(in srgb, var(--success) 18%, transparent); color:var(--success)">${r.status}</span></td>
+        </tr>
+      `).join("");
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          ${kpiCard("Avg Lead Time", k.avgLead.toFixed(2) + " days", `Min ${k.minLead}d / Max ${k.maxLead}d`, "--chart-1")}
+          ${kpiCard("Silver ↔ Gold Prod", "19 = 19", "100% reconciled", "--success")}
+          ${kpiCard("Silver ↔ Gold Sales", "15 = 15", "₹22,059,000 exact match", "--success")}
+          ${kpiCard("Quarantined (Batches)", "0 rows", "All 154 source rows valid", "--chart-2")}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${hBarChart("Avg Production-to-Sale Lead Time (Days) by Model", leadByModel, v => v.toFixed(2) + " days")}
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3.5 space-y-2 min-w-0">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Top Longest &amp; Shortest VIN Lead Times</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs whitespace-nowrap">
+                <thead class="text-[var(--muted-foreground)]">
+                  <tr><th class="px-2 py-1">VIN</th><th class="px-2 py-1">Model</th><th class="px-2 py-1">Prod End</th><th class="px-2 py-1">Sale Date</th><th class="px-2 py-1 text-right">Days</th></tr>
+                </thead>
+                <tbody>
+                  ${[...sales].sort((a,b) => b.lead_days - a.lead_days).slice(0, 6).map(s => `
+                    <tr class="border-t border-[var(--card-border)]">
+                      <td class="px-2 py-1 font-mono">${s.vin}</td>
+                      <td class="px-2 py-1">${s.model_name}</td>
+                      <td class="px-2 py-1">${s.prod_date}</td>
+                      <td class="px-2 py-1">${s.full_date}</td>
+                      <td class="px-2 py-1 font-mono text-right font-semibold">${s.lead_days}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-3.5 space-y-2 min-w-0">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Day-over-Day CDC Reconciliation Audit Log</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="px-2.5 py-1.5">Batch</th><th class="px-2.5 py-1.5">Entity</th>
+                  <th class="px-2.5 py-1.5 text-right">Read</th><th class="px-2.5 py-1.5 text-right">Inserted</th>
+                  <th class="px-2.5 py-1.5 text-right">Updated</th><th class="px-2.5 py-1.5 text-right">Deleted</th>
+                  <th class="px-2.5 py-1.5 text-right">Quarantined</th><th class="px-2.5 py-1.5 text-right">Silver Written</th>
+                  <th class="px-2.5 py-1.5">Status</th>
+                </tr>
+              </thead>
+              <tbody>${cdcRows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const { prod, sales } = getFiltered();
+      const k = computeKpis(prod, sales);
+      const root = document.getElementById("page-root");
+      if (activeTab === "overview") root.innerHTML = renderOverview(prod, sales, k);
+      else if (activeTab === "mfg") root.innerHTML = renderMfg(prod, k);
+      else if (activeTab === "sales") root.innerHTML = renderSales(sales, k);
+      else root.innerHTML = renderCdc(sales, k);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          const active = b.dataset.tab === activeTab;
+          b.className = active
+            ? "tab-btn px-3 py-1.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "tab-btn px-3 py-1.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]";
+        });
+        render();
+      });
+    });
+
+    ["f-plant", "f-region", "f-model", "f-month"].forEach(id => {
+      document.getElementById(id).addEventListener("change", e => {
+        filters[id.replace("f-", "")] = e.target.value;
+        render();
+      });
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      filters.plant = filters.region = filters.model = filters.month = "ALL";
+      ["f-plant", "f-region", "f-model", "f-month"].forEach(id => {
+        document.getElementById(id).value = "ALL";
+      });
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
